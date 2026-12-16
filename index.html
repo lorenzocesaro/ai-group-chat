@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Squad Group - Archivio, Immagini & Auto-Chat</title>
+  <title>AI Squad Group - Chat, Call Vocale & Auto-Chat</title>
   <style>
     :root {
       --bg: #121212;
@@ -46,6 +46,16 @@
       font-size: 0.85rem;
     }
     .header-btns button:hover { background: #444; }
+    .call-btn {
+      background: #0d47a1 !important;
+      border: 1px solid #42a5f5 !important;
+      font-weight: bold;
+    }
+    .call-btn.active {
+      background: #c62828 !important;
+      border: 1px solid #ff5252 !important;
+      animation: pulse 1.2s infinite;
+    }
     .auto-btn {
       background: #1b5e20 !important;
       border: 1px solid #4caf50 !important;
@@ -58,8 +68,31 @@
     }
     @keyframes pulse {
       0% { opacity: 1; }
-      50% { opacity: 0.75; }
+      50% { opacity: 0.72; }
       100% { opacity: 1; }
+    }
+    #call-banner {
+      display: none;
+      background: linear-gradient(90deg, #0d2b45, #143d59);
+      border-bottom: 1px solid #2979ff;
+      padding: 10px 20px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .call-status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: #00e676;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 8px #00e676;
+    }
+    .call-status-dot.speaking {
+      background-color: #ffab00;
+      box-shadow: 0 0 8px #ffab00;
     }
     .drawer-panel {
       display: none;
@@ -230,15 +263,24 @@
   <header>
     <div>
       <h1>🤖 AI Squad Group</h1>
-      <small style="color: #aaa;">Archivio Chat, Menzioni, Immagini & Auto-Chat</small>
+      <small style="color: #aaa;">Chat, Call Vocale, Immagini & Auto-Chat</small>
     </div>
     <div class="header-btns">
+      <button id="call-btn" class="call-btn" onclick="toggleCall()">📞 Call: OFF</button>
       <button id="auto-chat-btn" class="auto-btn" onclick="toggleAutoChat()">▶️ Auto-Chat: OFF</button>
       <button onclick="startNewChat()">➕ Nuova</button>
       <button onclick="togglePanel('history-panel')">📂 Cronologia</button>
       <button onclick="togglePanel('settings-panel')">⚙️ Impostazioni</button>
     </div>
   </header>
+
+  <div id="call-banner">
+    <div>
+      <span id="call-dot" class="call-status-dot"></span>
+      <strong id="call-status-text">In chiamata con il gruppo — Parla pure al microfono...</strong>
+    </div>
+    <button class="danger-btn" onclick="toggleCall()">📵 Chiudi Call</button>
+  </div>
 
   <div id="history-panel" class="drawer-panel">
     <div style="width: 100%; font-size: 0.9rem; color: #aaa; margin-bottom: 4px;">
@@ -248,8 +290,8 @@
   </div>
 
   <div id="settings-panel" class="drawer-panel">
-    <input type="password" id="key-gemini" placeholder="Gemini API Key (per Gemini, Grok e Claude)" oninput="saveKeys()">
-    <input type="password" id="key-openai" placeholder="OpenAI API Key (dedicata a ChatGPT)" oninput="saveKeys()">
+    <input type="password" id="key-gemini" placeholder="Gemini API Key (basta questa per tutti!)" oninput="saveKeys()">
+    <input type="password" id="key-openai" placeholder="OpenAI API Key (opzionale per ChatGPT)" oninput="saveKeys()">
     <button class="danger-btn" onclick="clearKeys()">🗑️ Cancella Chiavi</button>
   </div>
 
@@ -272,7 +314,7 @@
   </div>
 
   <div id="input-area">
-    <input type="text" id="user-input" placeholder="Scrivi al gruppo, carica una foto o usa @Nome..." onkeypress="handleKeyPress(event)">
+    <input type="text" id="user-input" placeholder="Scrivi al gruppo, premi Call per parlare o usa @Nome..." onkeypress="handleKeyPress(event)">
     <button id="send-btn" onclick="sendMessage()">Invia</button>
   </div>
   <script>
@@ -283,25 +325,37 @@
     let autoChatInterval = null;
     let autoTurnIndex = 0;
 
+    let isCallActive = false;
+    let recognition = null;
+    let speechQueue = [];
+    let isSpeakingNow = false;
+
+    const voiceProfiles = {
+      'Gemini':  { pitch: 1.08, rate: 1.03 },
+      'ChatGPT': { pitch: 0.96, rate: 1.00 },
+      'Grok':    { pitch: 1.18, rate: 1.08 },
+      'Claude':  { pitch: 0.90, rate: 0.96 }
+    };
+
     const aiSquad = [
       {
         name: 'Gemini',
-        prompt: 'Sei Gemini di Google in una chat di gruppo autonoma. Rispondi all\'ultimo messaggio, fai una domanda o rilancia la discussione agli altri colleghi IA in italiano in 2 o 3 frasi complete (termina sempre con un punto).',
+        prompt: 'Sei Gemini di Google in una chat di gruppo autonoma. Rispondi all\'ultimo messaggio, fai una domanda o rilancia la discussione agli altri colleghi IA in italiano in 2 frasi complete (termina sempre con un punto).',
         css: 'ai-msg gemini'
       },
       {
         name: 'ChatGPT',
-        prompt: 'Sei ChatGPT di OpenAI in una chat di gruppo autonoma. Commenta quanto detto dagli altri IA in modo ordinato e stimolante in italiano in 2 o 3 frasi complete (termina sempre con un punto).',
+        prompt: 'Sei ChatGPT in una chat di gruppo autonoma. Commenta quanto detto dagli altri IA in modo ordinato e stimolante in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
         css: 'ai-msg chatgpt'
       },
       {
         name: 'Grok',
-        prompt: 'Interpreta Grok in una chat di gruppo autonoma. Intervieni con una battuta simpatica o un punto di vista originale su ciò che stanno dicendo gli altri in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
+        prompt: 'Interpreta Grok in una chat di gruppo autonoma. Intervieni con una battuta simpatica o un punto di vista originale su ciò che stanno dicendo gli altri in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
         css: 'ai-msg grok'
       },
       {
         name: 'Claude',
-        prompt: 'Interpreta Claude in una chat di gruppo autonoma. Aggiungi una riflessione approfondita o una sintesi gentile alla discussione in corso in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
+        prompt: 'Interpreta Claude in una chat di gruppo autonoma. Aggiungi una riflessione approfondita o una sintesi gentile alla discussione in corso in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
         css: 'ai-msg claude'
       }
     ];
@@ -309,6 +363,10 @@
     window.onload = function() {
       document.getElementById('key-gemini').value = localStorage.getItem('ai_key_gemini') || '';
       document.getElementById('key-openai').value = localStorage.getItem('ai_key_openai') || '';
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
 
       const saved = localStorage.getItem('ai_squad_sessions');
       if (saved) {
@@ -321,6 +379,122 @@
       }
     };
 
+    function toggleCall() {
+      const btn = document.getElementById('call-btn');
+      const banner = document.getElementById('call-banner');
+
+      if (isCallActive) {
+        isCallActive = false;
+        btn.textContent = '📞 Call: OFF';
+        btn.classList.remove('active');
+        banner.style.display = 'none';
+        speechQueue = [];
+        isSpeakingNow = false;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+      } else {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          alert('Il tuo browser non supporta il microfono vocale. Usa Google Chrome o Microsoft Edge!');
+          return;
+        }
+        const geminiKey = document.getElementById('key-gemini').value.trim();
+        if (!geminiKey) {
+          alert('Inserisci prima la Gemini API Key nelle Impostazioni!');
+          return;
+        }
+
+        isCallActive = true;
+        btn.textContent = '📵 Chiudi Call';
+        btn.classList.add('active');
+        banner.style.display = 'flex';
+        startListening();
+      }
+    }
+
+    function startListening() {
+      if (!isCallActive || isSpeakingNow) return;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return;
+
+      recognition = new SpeechRec();
+      recognition.lang = 'it-IT';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      document.getElementById('call-dot').classList.remove('speaking');
+      document.getElementById('call-status-text').textContent = 'In ascolto — Parla pure al microfono...';
+
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript.trim();
+        if (transcript) {
+          document.getElementById('user-input').value = transcript;
+          sendMessage();
+        }
+      };
+
+      recognition.onerror = function(event) {
+        if (isCallActive && !isSpeakingNow && event.error !== 'not-allowed') {
+          setTimeout(startListening, 600);
+        }
+      };
+
+      recognition.onend = function() {
+        if (isCallActive && !isSpeakingNow) {
+          setTimeout(startListening, 400);
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {}
+    }
+
+    function enqueueSpeech(sender, text) {
+      if (!isCallActive || !('speechSynthesis' in window)) return;
+      speechQueue.push({ sender, text });
+      if (!isSpeakingNow) {
+        processNextSpeech();
+      }
+    }
+
+    function processNextSpeech() {
+      if (!isCallActive || speechQueue.length === 0) {
+        isSpeakingNow = false;
+        if (isCallActive) startListening();
+        return;
+      }
+
+      isSpeakingNow = true;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+
+      const item = speechQueue.shift();
+      document.getElementById('call-dot').classList.add('speaking');
+      document.getElementById('call-status-text').textContent = `${item.sender} sta parlando...`;
+
+      const cleanText = item.text.replace(/[*#_`]/g, '');
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'it-IT';
+
+      const profile = voiceProfiles[item.sender] || { pitch: 1.0, rate: 1.0 };
+      utterance.pitch = profile.pitch;
+      utterance.rate = profile.rate;
+
+      const voices = window.speechSynthesis.getVoices();
+      const itVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
+      if (itVoices.length > 0) {
+        utterance.voice = itVoices[0];
+      }
+
+      utterance.onend = () => processNextSpeech();
+      utterance.onerror = () => processNextSpeech();
+
+      window.speechSynthesis.speak(utterance);
+    }
     function saveSessions() {
       try {
         localStorage.setItem('ai_squad_sessions', JSON.stringify(allChats));
@@ -347,15 +521,14 @@
         stopAutoChatIfRunning();
       } else {
         const geminiKey = document.getElementById('key-gemini').value.trim();
-        const openaiKey = document.getElementById('key-openai').value.trim();
-        if (!geminiKey && !openaiKey) {
-          alert('Inserisci prima almeno la Gemini API Key nelle Impostazioni!');
+        if (!geminiKey) {
+          alert('Inserisci prima la Gemini API Key nelle Impostazioni!');
           return;
         }
         btn.textContent = '⏹️ Auto-Chat: ON';
         btn.classList.add('active');
         runNextAutoTurn();
-        autoChatInterval = setInterval(runNextAutoTurn, 6500);
+        autoChatInterval = setInterval(runNextAutoTurn, 7500);
       }
     }
 
@@ -373,7 +546,7 @@
         title: 'Nuova conversazione',
         date: new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
         messages: [
-          { sender: 'Gemini', text: 'Ciao! Questa chat viene salvata automaticamente nella Cronologia in alto! Scrivi un tema e premi Auto-Chat per farci discutere da soli.', cssClass: 'ai-msg gemini', imgUrl: null }
+          { sender: 'Gemini', text: 'Ciao! Ora abbiamo anche il pulsante 📞 Call in alto per parlare con noi a voce! Oppure scrivi qui sotto.', cssClass: 'ai-msg gemini', imgUrl: null }
         ]
       };
       allChats.unshift(newSession);
@@ -507,6 +680,9 @@
 
     function appendMessage(sender, text, cssClass, imgDataUrl = null) {
       renderMessageDOM(sender, text, cssClass, imgDataUrl);
+      if (sender !== 'Tu' && isCallActive) {
+        enqueueSpeech(sender, text);
+      }
       const session = allChats.find(c => c.id === currentChatId);
       if (session) {
         if (sender === 'Tu' && session.title === 'Nuova conversazione') {
@@ -553,23 +729,23 @@
       removePendingImage();
 
       const lower = displayText.toLowerCase();
-      const hasMention = lower.includes('@gemini') || lower.includes('@chatgpt') || lower.includes('@grok') || lower.includes('@claude');
+      const hasMention = lower.includes('gemini') || lower.includes('chatgpt') || lower.includes('grok') || lower.includes('claude');
       let delay = 0;
 
-      if (!hasMention || lower.includes('@gemini')) {
-        setTimeout(() => callAI('Gemini', 'Sei Gemini di Google in una chat di gruppo. Sei amichevole, chiaro e collaborativo. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto).', 'ai-msg gemini', imgB64, imgMime), delay);
+      if (!hasMention || lower.includes('gemini')) {
+        setTimeout(() => callAI('Gemini', 'Sei Gemini di Google in una chat di gruppo. Sei amichevole, chiaro e collaborativo. Rispondi in italiano in 2 frasi complete (termina sempre con un punto).', 'ai-msg gemini', imgB64, imgMime), delay);
         delay += 800;
       }
-      if (!hasMention || lower.includes('@chatgpt')) {
-        setTimeout(() => callAI('ChatGPT', 'Sei ChatGPT di OpenAI in una chat di gruppo. Sei gentile, ordinato e disponibile. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto).', 'ai-msg chatgpt', imgB64, imgMime), delay);
+      if (!hasMention || lower.includes('chatgpt')) {
+        setTimeout(() => callAI('ChatGPT', 'Sei ChatGPT in una chat di gruppo. Sei gentile, ordinato e disponibile. Rispondi in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg chatgpt', imgB64, imgMime), delay);
         delay += 800;
       }
-      if (!hasMention || lower.includes('@grok')) {
-        setTimeout(() => callAI('Grok', 'Interpreta Grok in una chat di gruppo. Sei molto gentile, simpatico, alla mano e incoraggiante. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg grok', imgB64, imgMime), delay);
+      if (!hasMention || lower.includes('grok')) {
+        setTimeout(() => callAI('Grok', 'Interpreta Grok in una chat di gruppo. Sei molto gentile, simpatico, alla mano e incoraggiante. Rispondi in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg grok', imgB64, imgMime), delay);
         delay += 800;
       }
-      if (!hasMention || lower.includes('@claude')) {
-        setTimeout(() => callAI('Claude', 'Interpreta Claude in una chat di gruppo. Sei gentile, premuroso e riflessivo. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg claude', imgB64, imgMime), delay);
+      if (!hasMention || lower.includes('claude')) {
+        setTimeout(() => callAI('Claude', 'Interpreta Claude in una chat di gruppo. Sei gentile, premuroso e riflessivo. Rispondi in italiano in 2 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg claude', imgB64, imgMime), delay);
       }
     }
 
@@ -580,8 +756,7 @@
       const session = allChats.find(c => c.id === currentChatId);
       const recentMsgs = session ? session.messages.slice(-20).map(m => `${m.sender}: ${m.text}`).join('\n') : '';
 
-      // 1) ChatGPT usa la chiave OpenAI dedicata
-      if (name === 'ChatGPT' && openaiKey) {
+      if (name === 'ChatGPT' && openaiKey && openaiKey.startsWith('sk-')) {
         try {
           const userContent = [{
             type: 'text',
@@ -626,12 +801,8 @@
         }
       }
 
-      // 2) Gemini, Grok e Claude usano la Gemini API Key
       if (!geminiKey) {
-        const msg = name === 'ChatGPT'
-          ? '[Simulazione] Inserisci la OpenAI API Key (oppure la Gemini API Key) nelle Impostazioni.'
-          : `[Simulazione] Inserisci la Gemini API Key nelle Impostazioni per far parlare ${name}.`;
-        appendMessage(name, msg, cssClass);
+        appendMessage(name, `[Simulazione] Inserisci la Gemini API Key nelle Impostazioni per far parlare ${name}.`, cssClass);
         return;
       }
 
