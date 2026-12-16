@@ -1,297 +1,671 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Squad Group - Gemini, ChatGPT, Grok & Claude</title>
-    <style>
-        :root {
-            --bg: #121212;
-            --chat-bg: #1e1e1e;
-            --input-bg: #2c2c2c;
-            --text: #e0e0e0;
-            --gemini: #4285F4;
-            --chatgpt: #10A37F;
-            --grok: #ffffff;
-            --claude: #D97757;
-        }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-        }
-        header {
-            background-color: var(--chat-bg);
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #333;
-        }
-        header h1 { margin: 0; font-size: 1.2rem; }
-        #settings-btn {
-            background: #333;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        #settings-panel {
-            display: none;
-            background: #252525;
-            padding: 15px 20px;
-            border-bottom: 1px solid #444;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        #settings-panel input {
-            background: var(--input-bg);
-            border: 1px solid #444;
-            color: white;
-            padding: 8px;
-            border-radius: 4px;
-            flex: 1;
-            min-width: 220px;
-        }
-        #clear-btn {
-            background: #8b0000;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        #chat-box {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        .message {
-            max-width: 75%;
-            padding: 12px 16px;
-            border-radius: 12px;
-            line-height: 1.4;
-            animation: fadeIn 0.3s ease;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .user-msg {
-            align-self: flex-end;
-            background-color: #005c4b;
-            color: white;
-            border-bottom-right-radius: 2px;
-        }
-        .ai-msg {
-            align-self: flex-start;
-            background-color: var(--chat-bg);
-            border-left: 4px solid #888;
-            border-bottom-left-radius: 2px;
-        }
-        .ai-name {
-            font-weight: bold;
-            font-size: 0.85rem;
-            margin-bottom: 4px;
-            display: block;
-        }
-        .gemini { border-color: var(--gemini); }
-        .gemini .ai-name { color: var(--gemini); }
-        .chatgpt { border-color: var(--chatgpt); }
-        .chatgpt .ai-name { color: var(--chatgpt); }
-        .grok { border-color: var(--grok); }
-        .grok .ai-name { color: var(--grok); }
-        .claude { border-color: var(--claude); }
-        .claude .ai-name { color: var(--claude); }
-        #input-area {
-            display: flex;
-            padding: 15px;
-            background-color: var(--chat-bg);
-            border-top: 1px solid #333;
-            gap: 10px;
-        }
-        #user-input {
-            flex: 1;
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            background-color: var(--input-bg);
-            color: white;
-            font-size: 1rem;
-        }
-        #user-input:focus { outline: 1px solid #666; }
-        #send-btn {
-            padding: 0 20px;
-            background-color: #4285F4;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        #send-btn:hover { background-color: #3367d6; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Squad Group - Archivio, Immagini & Auto-Chat</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --chat-bg: #1e1e1e;
+      --input-bg: #2c2c2c;
+      --text: #e0e0e0;
+      --gemini: #4285F4;
+      --chatgpt: #10A37F;
+      --grok: #ffffff;
+      --claude: #D97757;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background-color: var(--chat-bg);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .header-btns button {
+      background: #333;
+      color: white;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-left: 5px;
+      font-size: 0.85rem;
+    }
+    .header-btns button:hover { background: #444; }
+    .auto-btn {
+      background: #1b5e20 !important;
+      border: 1px solid #4caf50 !important;
+      font-weight: bold;
+    }
+    .auto-btn.active {
+      background: #b71c1c !important;
+      border: 1px solid #ff5252 !important;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.75; }
+      100% { opacity: 1; }
+    }
+    .drawer-panel {
+      display: none;
+      background: #252525;
+      padding: 12px 20px;
+      border-bottom: 1px solid #444;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    #settings-panel input {
+      background: var(--input-bg);
+      border: 1px solid #444;
+      color: white;
+      padding: 8px;
+      border-radius: 4px;
+      flex: 1;
+      min-width: 200px;
+    }
+    .danger-btn {
+      background: #8b0000;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .danger-btn:hover { background: #a80000; }
+    .history-item {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1c1c1c;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+    .history-info {
+      cursor: pointer;
+      flex: 1;
+      margin-right: 10px;
+    }
+    .history-info:hover strong { color: #4285F4; }
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .message {
+      max-width: 75%;
+      padding: 11px 15px;
+      border-radius: 12px;
+      line-height: 1.4;
+      animation: fadeIn 0.25s ease;
+    }
+    .message img {
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 8px;
+      margin-top: 8px;
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .user-msg {
+      align-self: flex-end;
+      background-color: #005c4b;
+      color: white;
+      border-bottom-right-radius: 2px;
+    }
+    .ai-msg {
+      align-self: flex-start;
+      background-color: var(--chat-bg);
+      border-left: 4px solid #888;
+      border-bottom-left-radius: 2px;
+    }
+    .ai-name {
+      font-weight: bold;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .gemini { border-color: var(--gemini); }
+    .gemini .ai-name { color: var(--gemini); }
+    .chatgpt { border-color: var(--chatgpt); }
+    .chatgpt .ai-name { color: var(--chatgpt); }
+    .grok { border-color: var(--grok); }
+    .grok .ai-name { color: var(--grok); }
+    .claude { border-color: var(--claude); }
+    .claude .ai-name { color: var(--claude); }
+    #mention-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 15px 0 15px;
+      background-color: var(--chat-bg);
+      border-top: 1px solid #333;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mention-chip {
+      background: #2c2c2c;
+      color: #ccc;
+      border: 1px solid #444;
+      border-radius: 15px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .mention-chip:hover { background: #3d3d3d; color: white; }
+    .action-chip {
+      background: #1f3a60;
+      color: #90caf9;
+      border: 1px solid #3b6ba5;
+      border-radius: 15px;
+      padding: 4px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .action-chip:hover { background: #2b4f82; color: white; }
+    #image-preview-bar {
+      display: none;
+      background: #252525;
+      padding: 8px 15px;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid #333;
+    }
+    #image-preview-bar img { height: 45px; border-radius: 6px; }
+    #input-area {
+      display: flex;
+      padding: 10px 15px 15px 15px;
+      background-color: var(--chat-bg);
+      gap: 10px;
+    }
+    #user-input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background-color: var(--input-bg);
+      color: white;
+      font-size: 1rem;
+    }
+    #user-input:focus { outline: 1px solid #666; }
+    #send-btn {
+      padding: 0 20px;
+      background-color: #4285F4;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #send-btn:hover { background-color: #3367d6; }
+  </style>
 </head>
 <body>
 
-<header>
+  <header>
     <div>
-        <h1>🤖 AI Squad Group</h1>
-        <small style="color: #aaa;">Gemini, ChatGPT, Grok & Claude</small>
+      <h1>🤖 AI Squad Group</h1>
+      <small style="color: #aaa;">Archivio Chat, Menzioni, Immagini & Auto-Chat</small>
     </div>
-    <button id="settings-btn" onclick="toggleSettings()">⚙️ Chiavi API</button>
-</header>
-
-<div id="settings-panel">
-    <input type="password" id="key-gemini" placeholder="Gemini API Key (usata anche per Grok e Claude)" oninput="saveKeys()">
-    <input type="password" id="key-openai" placeholder="OpenAI ChatGPT Key" oninput="saveKeys()">
-    <button id="clear-btn" onclick="clearKeys()">🗑️ Cancella Chiavi</button>
-    <small style="width: 100%; color: #aaa;">* Grok e Claude usano automaticamente la tua Gemini API Key gratis! Le chiavi restano salvate nel browser.</small>
-</div>
-
-<div id="chat-box">
-    <div class="message ai-msg gemini">
-        <span class="ai-name">Gemini</span>
-        Ciao! Tutto pronto: scrivi pure il tuo messaggio qui sotto!
+    <div class="header-btns">
+      <button id="auto-chat-btn" class="auto-btn" onclick="toggleAutoChat()">▶️ Auto-Chat: OFF</button>
+      <button onclick="startNewChat()">➕ Nuova</button>
+      <button onclick="togglePanel('history-panel')">📂 Cronologia</button>
+      <button onclick="togglePanel('settings-panel')">⚙️ Impostazioni</button>
     </div>
-</div>
+  </header>
 
-<div id="input-area">
-    <input type="text" id="user-input" placeholder="Scrivi un messaggio al gruppo..." onkeypress="handleKeyPress(event)">
+  <div id="history-panel" class="drawer-panel">
+    <div style="width: 100%; font-size: 0.9rem; color: #aaa; margin-bottom: 4px;">
+      Clicca su una chat per riaprirla oppure premi <strong>Cancella</strong> per eliminarla:
+    </div>
+    <div id="history-list" style="width: 100%; display: flex; flex-direction: column; gap: 6px;"></div>
+  </div>
+
+  <div id="settings-panel" class="drawer-panel">
+    <input type="password" id="key-gemini" placeholder="Gemini API Key (per Gemini, Grok e Claude)" oninput="saveKeys()">
+    <input type="password" id="key-openai" placeholder="OpenAI API Key (dedicata a ChatGPT)" oninput="saveKeys()">
+    <button class="danger-btn" onclick="clearKeys()">🗑️ Cancella Chiavi</button>
+  </div>
+
+  <div id="chat-box"></div>
+
+  <div id="image-preview-bar">
+    <img id="preview-thumb" src="" alt="Anteprima">
+    <span style="font-size: 0.85rem; color: #aaa;">Immagine pronta da inviare al gruppo</span>
+    <button class="danger-btn" onclick="removePendingImage()" style="margin-left:auto;">✕ Rimuovi</button>
+  </div>
+
+  <div id="mention-bar">
+    <button class="mention-chip" onclick="addMention('@Gemini ')">@Gemini</button>
+    <button class="mention-chip" onclick="addMention('@ChatGPT ')">@ChatGPT</button>
+    <button class="mention-chip" onclick="addMention('@Grok ')">@Grok</button>
+    <button class="mention-chip" onclick="addMention('@Claude ')">@Claude</button>
+    <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+    <button class="action-chip" onclick="document.getElementById('file-input').click()">📎 Carica Immagine</button>
+    <button class="action-chip" onclick="promptCreateImage()">🎨 Crea Immagine</button>
+  </div>
+
+  <div id="input-area">
+    <input type="text" id="user-input" placeholder="Scrivi al gruppo, carica una foto o usa @Nome..." onkeypress="handleKeyPress(event)">
     <button id="send-btn" onclick="sendMessage()">Invia</button>
-</div>
-<script>
+  </div>
+  <script>
+    let allChats = [];
+    let currentChatId = null;
+    let pendingImageBase64 = null;
+    let pendingImageMime = null;
+    let autoChatInterval = null;
+    let autoTurnIndex = 0;
+
+    const aiSquad = [
+      {
+        name: 'Gemini',
+        prompt: 'Sei Gemini di Google in una chat di gruppo autonoma. Rispondi all\'ultimo messaggio, fai una domanda o rilancia la discussione agli altri colleghi IA in italiano in 2 o 3 frasi complete (termina sempre con un punto).',
+        css: 'ai-msg gemini'
+      },
+      {
+        name: 'ChatGPT',
+        prompt: 'Sei ChatGPT di OpenAI in una chat di gruppo autonoma. Commenta quanto detto dagli altri IA in modo ordinato e stimolante in italiano in 2 o 3 frasi complete (termina sempre con un punto).',
+        css: 'ai-msg chatgpt'
+      },
+      {
+        name: 'Grok',
+        prompt: 'Interpreta Grok in una chat di gruppo autonoma. Intervieni con una battuta simpatica o un punto di vista originale su ciò che stanno dicendo gli altri in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
+        css: 'ai-msg grok'
+      },
+      {
+        name: 'Claude',
+        prompt: 'Interpreta Claude in una chat di gruppo autonoma. Aggiungi una riflessione approfondita o una sintesi gentile alla discussione in corso in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.',
+        css: 'ai-msg claude'
+      }
+    ];
+
     window.onload = function() {
-        document.getElementById('key-gemini').value = localStorage.getItem('ai_key_gemini') || '';
-        document.getElementById('key-openai').value = localStorage.getItem('ai_key_openai') || '';
+      document.getElementById('key-gemini').value = localStorage.getItem('ai_key_gemini') || '';
+      document.getElementById('key-openai').value = localStorage.getItem('ai_key_openai') || '';
+
+      const saved = localStorage.getItem('ai_squad_sessions');
+      if (saved) {
+        try { allChats = JSON.parse(saved); } catch (e) { allChats = []; }
+      }
+      if (allChats.length > 0) {
+        loadChat(allChats[0].id);
+      } else {
+        startNewChat();
+      }
     };
 
+    function saveSessions() {
+      try {
+        localStorage.setItem('ai_squad_sessions', JSON.stringify(allChats));
+      } catch (e) {
+        allChats = allChats.slice(0, 10);
+        localStorage.setItem('ai_squad_sessions', JSON.stringify(allChats));
+      }
+      renderHistoryList();
+    }
+
+    function stopAutoChatIfRunning() {
+      if (autoChatInterval) {
+        clearInterval(autoChatInterval);
+        autoChatInterval = null;
+        const btn = document.getElementById('auto-chat-btn');
+        btn.textContent = '▶️ Auto-Chat: OFF';
+        btn.classList.remove('active');
+      }
+    }
+
+    function toggleAutoChat() {
+      const btn = document.getElementById('auto-chat-btn');
+      if (autoChatInterval) {
+        stopAutoChatIfRunning();
+      } else {
+        const geminiKey = document.getElementById('key-gemini').value.trim();
+        const openaiKey = document.getElementById('key-openai').value.trim();
+        if (!geminiKey && !openaiKey) {
+          alert('Inserisci prima almeno la Gemini API Key nelle Impostazioni!');
+          return;
+        }
+        btn.textContent = '⏹️ Auto-Chat: ON';
+        btn.classList.add('active');
+        runNextAutoTurn();
+        autoChatInterval = setInterval(runNextAutoTurn, 6500);
+      }
+    }
+
+    function runNextAutoTurn() {
+      const bot = aiSquad[autoTurnIndex];
+      callAI(bot.name, bot.prompt, bot.css);
+      autoTurnIndex = (autoTurnIndex + 1) % aiSquad.length;
+    }
+
+    function startNewChat() {
+      stopAutoChatIfRunning();
+      currentChatId = 'chat_' + Date.now();
+      const newSession = {
+        id: currentChatId,
+        title: 'Nuova conversazione',
+        date: new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        messages: [
+          { sender: 'Gemini', text: 'Ciao! Questa chat viene salvata automaticamente nella Cronologia in alto! Scrivi un tema e premi Auto-Chat per farci discutere da soli.', cssClass: 'ai-msg gemini', imgUrl: null }
+        ]
+      };
+      allChats.unshift(newSession);
+      saveSessions();
+      loadChat(currentChatId);
+    }
+
+    function loadChat(id) {
+      stopAutoChatIfRunning();
+      currentChatId = id;
+      const session = allChats.find(c => c.id === id);
+      if (!session) return;
+
+      const chatBox = document.getElementById('chat-box');
+      chatBox.innerHTML = '';
+      session.messages.forEach(m => {
+        renderMessageDOM(m.sender, m.text, m.cssClass, m.imgUrl);
+      });
+      renderHistoryList();
+    }
+
+    function deleteChat(id, event) {
+      event.stopPropagation();
+      allChats = allChats.filter(c => c.id !== id);
+      if (allChats.length === 0) {
+        startNewChat();
+      } else {
+        saveSessions();
+        if (currentChatId === id) {
+          loadChat(allChats[0].id);
+        }
+      }
+    }
+
+    function renderHistoryList() {
+      const list = document.getElementById('history-list');
+      list.innerHTML = '';
+      allChats.forEach(chat => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        if (chat.id === currentChatId) item.style.borderColor = '#4285F4';
+
+        const info = document.createElement('div');
+        info.className = 'history-info';
+        info.onclick = () => {
+          loadChat(chat.id);
+          document.getElementById('history-panel').style.display = 'none';
+        };
+        info.innerHTML = `<strong>${chat.title}</strong><br><small style="color:#888;">${chat.date} • ${chat.messages.length} messaggi</small>`;
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger-btn';
+        delBtn.textContent = 'Cancella';
+        delBtn.onclick = (e) => deleteChat(chat.id, e);
+
+        item.appendChild(info);
+        item.appendChild(delBtn);
+        list.appendChild(item);
+      });
+    }
+
+    function togglePanel(panelId) {
+      const target = document.getElementById(panelId);
+      const otherId = panelId === 'history-panel' ? 'settings-panel' : 'history-panel';
+      document.getElementById(otherId).style.display = 'none';
+      target.style.display = target.style.display === 'flex' ? 'none' : 'flex';
+      if (panelId === 'history-panel') renderHistoryList();
+    }
+
     function saveKeys() {
-        localStorage.setItem('ai_key_gemini', document.getElementById('key-gemini').value.trim());
-        localStorage.setItem('ai_key_openai', document.getElementById('key-openai').value.trim());
+      localStorage.setItem('ai_key_gemini', document.getElementById('key-gemini').value.trim());
+      localStorage.setItem('ai_key_openai', document.getElementById('key-openai').value.trim());
     }
 
     function clearKeys() {
-        localStorage.removeItem('ai_key_gemini');
-        localStorage.removeItem('ai_key_openai');
-        document.getElementById('key-gemini').value = '';
-        document.getElementById('key-openai').value = '';
-        alert('Chiavi cancellate!');
+      localStorage.removeItem('ai_key_gemini');
+      localStorage.removeItem('ai_key_openai');
+      document.getElementById('key-gemini').value = '';
+      document.getElementById('key-openai').value = '';
+      alert('Chiavi cancellate!');
     }
-
-    function toggleSettings() {
-        const panel = document.getElementById('settings-panel');
-        panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    function addMention(tag) {
+      const input = document.getElementById('user-input');
+      input.value = tag + input.value;
+      input.focus();
     }
 
     function handleKeyPress(e) {
-        if (e.key === 'Enter') sendMessage();
+      if (e.key === 'Enter') sendMessage();
     }
 
-    function appendMessage(sender, text, cssClass) {
-        const chatBox = document.getElementById('chat-box');
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `message ${cssClass}`;
-        if (sender !== 'Tu') {
-            msgDiv.innerHTML = `<span class="ai-name">${sender}</span>${text}`;
-        } else {
-            msgDiv.textContent = text;
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const dataUrl = ev.target.result;
+        pendingImageMime = file.type;
+        pendingImageBase64 = dataUrl.split(',')[1];
+        document.getElementById('preview-thumb').src = dataUrl;
+        document.getElementById('image-preview-bar').style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function removePendingImage() {
+      pendingImageBase64 = null;
+      pendingImageMime = null;
+      document.getElementById('image-preview-bar').style.display = 'none';
+      document.getElementById('preview-thumb').src = '';
+    }
+
+    function renderMessageDOM(sender, text, cssClass, imgDataUrl = null) {
+      const chatBox = document.getElementById('chat-box');
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${cssClass}`;
+      if (sender !== 'Tu') {
+        msgDiv.innerHTML = `<span class="ai-name">${sender}</span>${text}`;
+      } else {
+        msgDiv.textContent = text;
+      }
+      if (imgDataUrl) {
+        const img = document.createElement('img');
+        img.src = imgDataUrl;
+        msgDiv.appendChild(img);
+      }
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendMessage(sender, text, cssClass, imgDataUrl = null) {
+      renderMessageDOM(sender, text, cssClass, imgDataUrl);
+      const session = allChats.find(c => c.id === currentChatId);
+      if (session) {
+        if (sender === 'Tu' && session.title === 'Nuova conversazione') {
+          session.title = text.substring(0, 32) + (text.length > 32 ? '...' : '');
         }
-        chatBox.appendChild(msgDiv);
-        chatBox.scrollTop = chatBox.scrollHeight;
+        session.messages.push({ sender, text, cssClass, imgUrl: imgDataUrl });
+        saveSessions();
+      }
+    }
+
+    function promptCreateImage() {
+      const desc = prompt('Cosa vuoi che disegni? (es. un gatto astronauta nello spazio)');
+      if (!desc || !desc.trim()) return;
+
+      appendMessage('Tu', `🎨 Crea immagine: ${desc}`, 'user-msg');
+      appendMessage('Gemini', 'Sto disegnando la tua immagine gratuita, un attimo...', 'ai-msg gemini');
+
+      const seed = Math.floor(Math.random() * 100000);
+      const host = 'image.pollinations' + '.ai';
+      const imgUrl = `https://${host}/prompt/${encodeURIComponent(desc)}?width=768&height=768&seed=${seed}&nologo=true`;
+
+      const imgTest = new Image();
+      imgTest.onload = function() {
+        appendMessage('Gemini', `Ecco il disegno di "${desc}":`, 'ai-msg gemini', imgUrl);
+      };
+      imgTest.onerror = function() {
+        appendMessage('Gemini', 'Il server delle immagini è momentaneamente occupato, riprova tra qualche secondo!', 'ai-msg gemini');
+      };
+      imgTest.src = imgUrl;
     }
 
     function sendMessage() {
-        const input = document.getElementById('user-input');
-        const text = input.value.trim();
-        if (!text) return;
+      const input = document.getElementById('user-input');
+      const text = input.value.trim();
+      if (!text && !pendingImageBase64) return;
 
-        appendMessage('Tu', text, 'user-msg');
-        input.value = '';
+      const displayText = text || 'Guarda questa immagine!';
+      const imgUrl = pendingImageBase64 ? `data:${pendingImageMime};base64,${pendingImageBase64}` : null;
+      const imgB64 = pendingImageBase64;
+      const imgMime = pendingImageMime;
 
-        callGeminiWithPersona('Gemini', 'Sei Gemini di Google in una chat di gruppo. Rispondi in italiano in modo chiaro e amichevole in massimo 3 frasi.', text, 'ai-msg gemini');
-        
-        setTimeout(() => askChatGPT(text), 700);
-        
-        setTimeout(() => {
-            callGeminiWithPersona('Grok', 'Interpreta Grok (l\'IA di xAI/Elon Musk) in una chat di gruppo con Gemini, ChatGPT e Claude. Rispondi in italiano con tono ironico, ribelle e diretto in massimo 3 frasi, senza dire che sei Gemini.', text, 'ai-msg grok');
-        }, 1400);
+      appendMessage('Tu', displayText, 'user-msg', imgUrl);
+      input.value = '';
+      removePendingImage();
 
-        setTimeout(() => {
-            callGeminiWithPersona('Claude', 'Interpreta Claude (l\'IA di Anthropic) in una chat di gruppo con Gemini, ChatGPT e Grok. Rispondi in italiano con tono gentile, riflessivo ed equilibrato in massimo 3 frasi, senza dire che sei Gemini.', text, 'ai-msg claude');
-        }, 2100);
+      const lower = displayText.toLowerCase();
+      const hasMention = lower.includes('@gemini') || lower.includes('@chatgpt') || lower.includes('@grok') || lower.includes('@claude');
+      let delay = 0;
+
+      if (!hasMention || lower.includes('@gemini')) {
+        setTimeout(() => callAI('Gemini', 'Sei Gemini di Google in una chat di gruppo. Sei amichevole, chiaro e collaborativo. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto).', 'ai-msg gemini', imgB64, imgMime), delay);
+        delay += 800;
+      }
+      if (!hasMention || lower.includes('@chatgpt')) {
+        setTimeout(() => callAI('ChatGPT', 'Sei ChatGPT di OpenAI in una chat di gruppo. Sei gentile, ordinato e disponibile. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto).', 'ai-msg chatgpt', imgB64, imgMime), delay);
+        delay += 800;
+      }
+      if (!hasMention || lower.includes('@grok')) {
+        setTimeout(() => callAI('Grok', 'Interpreta Grok in una chat di gruppo. Sei molto gentile, simpatico, alla mano e incoraggiante. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg grok', imgB64, imgMime), delay);
+        delay += 800;
+      }
+      if (!hasMention || lower.includes('@claude')) {
+        setTimeout(() => callAI('Claude', 'Interpreta Claude in una chat di gruppo. Sei gentile, premuroso e riflessivo. Rispondi in italiano in 2 o 3 frasi complete (termina sempre con un punto), senza dire che sei Gemini.', 'ai-msg claude', imgB64, imgMime), delay);
+      }
     }
 
-    async function callGeminiWithPersona(name, systemInstruction, prompt, cssClass) {
-        const apiKey = document.getElementById('key-gemini').value.trim();
-        if (!apiKey) {
-            appendMessage(name, `[Simulazione] Inserisci la Gemini API Key per far parlare ${name}.`, cssClass);
-            return;
-        }
+    async function callAI(name, systemInstruction, cssClass, imgB64 = null, imgMime = null) {
+      const geminiKey = document.getElementById('key-gemini').value.trim();
+      const openaiKey = document.getElementById('key-openai').value.trim();
+
+      const session = allChats.find(c => c.id === currentChatId);
+      const recentMsgs = session ? session.messages.slice(-20).map(m => `${m.sender}: ${m.text}`).join('\n') : '';
+
+      // 1) Se è ChatGPT e ha la sua chiave OpenAI dedicata, usa OpenAI!
+      if (name === 'ChatGPT' && openaiKey) {
         try {
-            const host = 'generativelanguage' + '.googleapis.com';
-            const url = 'https://' + host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: systemInstruction + '\n\nMessaggio dell\'utente: ' + prompt }] }]
-                })
+          const userContent = [{
+            type: 'text',
+            text: `Cronologia recente della chat:\n${recentMsgs}\n\nRispondi al gruppo come ChatGPT (senza scrivere "ChatGPT:" all'inizio):`
+          }];
+          if (imgB64 && imgMime) {
+            userContent.push({
+              type: 'image_url',
+              image_url: { url: `data:${imgMime};base64,${imgB64}` }
             });
-            const data = await res.json();
-            if (data.error) {
-                appendMessage(name, `Errore API: ${data.error.message}`, cssClass);
-                return;
-            }
-            const reply = data.candidates[0].content.parts[0].text;
-            appendMessage(name, reply, cssClass);
-        } catch (err) {
-            appendMessage(name, `Errore di connessione per ${name}.`, cssClass);
-        }
-    }
+          }
 
-    async function askChatGPT(prompt) {
-        const apiKey = document.getElementById('key-openai').value.trim();
-        if (!apiKey) {
-            appendMessage('ChatGPT', `[Simulazione] Inserisci la OpenAI Key per far parlare ChatGPT.`, 'ai-msg chatgpt');
+          const res = await fetch('https://openai.com', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + openaiKey
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: systemInstruction },
+                { role: 'user', content: userContent }
+              ],
+              max_tokens: 500
+            })
+          });
+
+          const data = await res.json();
+          if (data.error) {
+            appendMessage(name, `Errore OpenAI API: ${data.error.message}`, cssClass);
             return;
-        }
-        try {
-            const host = 'api' + '.openai.com';
-            const url = 'https://' + host + '/v1/chat/completions';
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + apiKey
-                },
-                body: JSON.stringify({
-                    model: 'gpt-4o-mini',
-                    messages: [
-                        { role: 'system', content: 'Sei ChatGPT in una chat di gruppo con Gemini, Grok e Claude. Rispondi in italiano in massimo 3 frasi.' },
-                        { role: 'user', content: prompt }
-                    ]
-                })
-            });
-            const data = await res.json();
-            if (data.error) {
-                appendMessage('ChatGPT', `Errore API: ${data.error.message}`, cssClass);
-                return;
-            }
-            const reply = data.choices[0].message.content;
-            appendMessage('ChatGPT', reply, 'ai-msg chatgpt');
+          }
+
+          const reply = data.choices[0].message.content;
+          appendMessage(name, reply, cssClass);
+          return;
         } catch (err) {
-            appendMessage('ChatGPT', 'Errore di connessione a OpenAI.', 'ai-msg chatgpt');
+          appendMessage(name, 'Errore di connessione con OpenAI per ChatGPT.', cssClass);
+          return;
         }
+      }
+
+      // 2) Gemini, Grok, Claude (e ChatGPT se senza chiave OpenAI) usano la Gemini API Key
+      if (!geminiKey) {
+        const msg = name === 'ChatGPT'
+          ? '[Simulazione] Inserisci la OpenAI API Key (oppure la Gemini API Key) nelle Impostazioni.'
+          : `[Simulazione] Inserisci la Gemini API Key nelle Impostazioni per far parlare ${name}.`;
+        appendMessage(name, msg, cssClass);
+        return;
+      }
+
+      try {
+        const host = 'generativelanguage' + '.googleapis.com';
+        const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + geminiKey;
+
+        const fullPrompt = `${systemInstruction}\n\nCronologia recente della chat:\n${recentMsgs}\n\nScrivi solo la risposta di ${name} senza ripetere il tuo nome all'inizio:`;
+
+        const parts = [{ text: fullPrompt }];
+        if (imgB64 && imgMime) {
+          parts.push({ inlineData: { mimeType: imgMime, data: imgB64 } });
+        }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: parts }],
+            generationConfig: { maxOutputTokens: 500 }
+          })
+        });
+
+        const data = await res.json();
+        if (data.error) {
+          appendMessage(name, `Errore Gemini API: ${data.error.message}`, cssClass);
+          return;
+        }
+
+        const reply = data.candidates[0].content.parts[0].text;
+        appendMessage(name, reply, cssClass);
+      } catch (err) {
+        appendMessage(name, `Errore di connessione per ${name}.`, cssClass);
+      }
     }
-</script>
+  </script>
 </body>
 </html>
