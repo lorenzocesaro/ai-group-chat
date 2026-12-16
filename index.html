@@ -580,7 +580,7 @@
       const session = allChats.find(c => c.id === currentChatId);
       const recentMsgs = session ? session.messages.slice(-20).map(m => `${m.sender}: ${m.text}`).join('\n') : '';
 
-      // 1) Se è ChatGPT e ha la sua chiave OpenAI dedicata, usa OpenAI!
+      // 1) ChatGPT usa la chiave OpenAI dedicata
       if (name === 'ChatGPT' && openaiKey) {
         try {
           const userContent = [{
@@ -594,7 +594,8 @@
             });
           }
 
-          const res = await fetch('https://openai.com', {
+          const openaiHost = 'api.openai' + '.com';
+          const res = await fetch('https://' + openaiHost + '/v1/chat/completions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -606,7 +607,7 @@
                 { role: 'system', content: systemInstruction },
                 { role: 'user', content: userContent }
               ],
-              max_tokens: 500
+              max_tokens: 800
             })
           });
 
@@ -625,7 +626,7 @@
         }
       }
 
-      // 2) Gemini, Grok, Claude (e ChatGPT se senza chiave OpenAI) usano la Gemini API Key
+      // 2) Gemini, Grok e Claude usano la Gemini API Key
       if (!geminiKey) {
         const msg = name === 'ChatGPT'
           ? '[Simulazione] Inserisci la OpenAI API Key (oppure la Gemini API Key) nelle Impostazioni.'
@@ -650,7 +651,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: parts }],
-            generationConfig: { maxOutputTokens: 500 }
+            generationConfig: { maxOutputTokens: 800 }
           })
         });
 
